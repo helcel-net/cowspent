@@ -67,6 +67,12 @@ class CowspentServerSyncHelper private constructor(private val dbHelper: Cowspen
             return networkConnected && !offlineMode
         }
 
+    private fun removeDeletedRemoteProject(project: DBProject) {
+        dbHelper.deleteProject(project.id)
+        projectIdsToSync.removeAll { it == project.id }
+        appContext.sendBroadcast(Intent(MainConstants.BROADCAST_PROJECT_SYNCED))
+    }
+
     fun addCallbackPull(callback: ICallback) {
         // Callers register on every resume but the list is only drained when a task actually
         // starts, so refuse duplicates rather than letting the same callback pile up.
@@ -167,8 +173,8 @@ class CowspentServerSyncHelper private constructor(private val dbHelper: Cowspen
         private var newBillsDialogText = ""
         private var updatedBillsDialogText = ""
         private var deletedBillsDialogText = ""
-
         private var deferred: Deferred<LoginStatus>? = null
+        private var archivedAfterNotFound = false
 
         init {
             Log.i(TAG, "SYNC TASK project : ${project.remoteId}")
@@ -230,9 +236,11 @@ class CowspentServerSyncHelper private constructor(private val dbHelper: Cowspen
             }
             Log.i(TAG, "STARTING SYNCHRONIZATION with Cospend version($version)")
             var status = pushLocalChanges()
+            if (archivedAfterNotFound) return LoginStatus.OK
             if (status == LoginStatus.OK) {
                 status = pullRemoteChanges()
             }
+            if (archivedAfterNotFound) return LoginStatus.OK
             Log.i(TAG, "SYNCHRONIZATION FINISHED")
             return status
         }
@@ -252,6 +260,15 @@ class CowspentServerSyncHelper private constructor(private val dbHelper: Cowspen
             // until the next forced sync.
             if (version.isNullOrEmpty()) return
             preferences.edit { putString(versionKey(), version) }
+        }
+
+        private fun archiveOnRemoteNotFound(e: NextcloudHttpRequestFailedException): Boolean {
+            if (project.type != ProjectType.COSPEND || e.statusCode != 404) return false
+            val archivedTs = System.currentTimeMillis() / 1000
+            project.archivedTs = archivedTs
+            dbHelper.updateProject(projId = project.id, newArchivedTs = archivedTs)
+            archivedAfterNotFound = true
+            return true
         }
 
         private fun pushLocalChanges(): LoginStatus {
@@ -570,9 +587,13 @@ class CowspentServerSyncHelper private constructor(private val dbHelper: Cowspen
                 LoginStatus.SSO_TOKEN_MISMATCH
             } catch (e: NextcloudHttpRequestFailedException) {
                 Log.e(TAG, "Catch SSO HTTP req FAILED", e)
-                errorMessages.add(getErrorMessageFromException(e))
-                e.cause?.let { exceptions.add(it) }
-                LoginStatus.REQ_FAILED
+                if (archiveOnRemoteNotFound(e)) {
+                    LoginStatus.OK
+                } else {
+                    errorMessages.add(getErrorMessageFromException(e))
+                    e.cause?.let { exceptions.add(it) }
+                    LoginStatus.REQ_FAILED
+                }
             }
         }
 
@@ -646,9 +667,13 @@ class CowspentServerSyncHelper private constructor(private val dbHelper: Cowspen
                 LoginStatus.SSO_TOKEN_MISMATCH
             } catch (e: NextcloudHttpRequestFailedException) {
                 Log.e(TAG, "Catch NC REQ failed", e)
-                errorMessages.add(getErrorMessageFromException(e))
-                e.cause?.let { exceptions.add(it) }
-                LoginStatus.REQ_FAILED
+                if (archiveOnRemoteNotFound(e)) {
+                    LoginStatus.OK
+                } else {
+                    errorMessages.add(getErrorMessageFromException(e))
+                    e.cause?.let { exceptions.add(it) }
+                    LoginStatus.REQ_FAILED
+                }
             }
         }
         private fun updateLocalProject(projResponse: ServerResponse.ProjectResponse) {
@@ -1356,7 +1381,7 @@ class CowspentServerSyncHelper private constructor(private val dbHelper: Cowspen
                     appContext.sendBroadcast(Intent(MainConstants.BROADCAST_SSO_TOKEN_MISMATCH))
                 }
             } else {
-                dbHelper.deleteProject(project!!.id)
+                removeDeletedRemoteProject(project!!)
             }
             callback.onFinish(project?.id?.toString() ?: "", errorString)
         }
