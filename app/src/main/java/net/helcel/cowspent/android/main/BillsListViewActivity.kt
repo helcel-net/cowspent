@@ -55,6 +55,7 @@ import net.helcel.cowspent.util.CospendClientUtil
 import net.helcel.cowspent.util.ExportUtil
 import net.helcel.cowspent.util.ICallback
 import net.helcel.cowspent.util.IRefreshBillsListCallback
+import net.helcel.cowspent.util.LocalNetworkPermissionHelper
 import net.helcel.cowspent.util.SyncSettings
 import net.helcel.cowspent.util.SupportUtil
 import net.helcel.cowspent.util.VersatileProjectSyncClient
@@ -90,6 +91,7 @@ class BillsListViewActivity :
 
     private var mActionMode: ActionMode? = null
     private lateinit var db: CowspentSQLiteOpenHelper
+    private val localNetworkPermissionHelper = LocalNetworkPermissionHelper(this)
     
     private val syncCallBack = object : ICallback {
         override fun onFinish() {
@@ -341,15 +343,23 @@ class BillsListViewActivity :
         }
         viewModel.isRefreshing = false
 
-        synchronize(SyncTrigger.APP_OPEN)
-
-        lifecycleScope.launch {
-            syncNewlyDiscoveredProjects(withContext(Dispatchers.IO) { db.projects })
-        }
-
         registerBroadcastReceiver()
-        updateAvatarInDrawer(CowspentServerSyncHelper.isNextcloudAccountConfigured(this))
         isActivityVisible = true
+
+        synchronize(SyncTrigger.APP_OPEN)
+    }
+
+    private fun configuredServerUrls(projects: List<DBProject>): List<String> = buildList {
+        addAll(projects.filterNot { it.isLocal }.mapNotNull { it.serverUrl })
+        if (CowspentServerSyncHelper.isNextcloudAccountConfigured(applicationContext)) {
+            val preferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+            val accountUrl = if (preferences.getBoolean(AccountActivity.SETTINGS_USE_SSO, false)) {
+                preferences.getString(AccountActivity.SETTINGS_SSO_URL, null)
+            } else {
+                preferences.getString(AccountActivity.SETTINGS_URL, null)
+            }
+            accountUrl?.let(::add)
+        }
     }
 
     override fun onPause() {
@@ -802,6 +812,24 @@ class BillsListViewActivity :
 
     @VisibleForTesting
     internal fun synchronize(trigger: SyncTrigger) {
+        lifecycleScope.launch {
+            val projects = withContext(Dispatchers.IO) { db.projects }
+            localNetworkPermissionHelper.runWithAccess(
+                configuredServerUrls(projects),
+                action = {
+                    synchronizeAfterPermission(trigger)
+                    if (trigger == SyncTrigger.APP_OPEN) {
+                        lifecycleScope.launch {
+                            syncNewlyDiscoveredProjects(withContext(Dispatchers.IO) { db.projects })
+                        }
+                        updateAvatarInDrawer(CowspentServerSyncHelper.isNextcloudAccountConfigured(this))
+                    }
+                }
+            )
+        }
+    }
+
+    private fun synchronizeAfterPermission(trigger: SyncTrigger) {
         val preferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
         // isSyncPossible is networkConnected && !offlineMode, so offline mode is already covered
         // here - including for a manual refresh, which cannot currently override it.

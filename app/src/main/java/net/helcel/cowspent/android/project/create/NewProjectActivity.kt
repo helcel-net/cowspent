@@ -31,6 +31,7 @@ class NewProjectActivity : AppCompatActivity() {
 
     internal val viewModel: NewProjectViewModel by viewModels()
     private lateinit var db: CowspentSQLiteOpenHelper
+    private val localNetworkPermissionHelper = LocalNetworkPermissionHelper(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -136,7 +137,16 @@ class NewProjectActivity : AppCompatActivity() {
         viewModel.isAuthenticatedAccount = db.cowspentServerSyncHelper.canCreateAuthenticatedProject(fakeProj)
     }
 
-    private fun onPressOk() = createProject()
+    private fun onPressOk() {
+        if (viewModel.projectType == ProjectType.LOCAL) {
+            createProject()
+        } else {
+            localNetworkPermissionHelper.runWithAccess(
+                listOf(getFormattedUrl()),
+                action = { createProject() }
+            )
+        }
+    }
 
     private fun getFormattedUrl(): String {
         var url = viewModel.projectUrl.trim()

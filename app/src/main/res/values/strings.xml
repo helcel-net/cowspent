@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <string name="local_network_permission_title">Allow local network access?</string>
+    <string name="local_network_permission_rationale">Cowspent needs local network access to sync Cospend and Nextcloud servers hosted on your network.</string>
+    <string name="local_network_permission_continue">Continue</string>
+    <string name="local_network_permission_denied">Local network access was denied. Remote server sync is paused.</string>
+
     <string name="app_name" translatable="false">Cowspent</string>
 
     <!-- Actions -->

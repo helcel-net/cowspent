@@ -42,6 +42,7 @@ import net.helcel.cowspent.persistence.CowspentServerSyncHelper
 import net.helcel.cowspent.theme.ThemeUtils
 import net.helcel.cowspent.util.CospendClientUtil
 import net.helcel.cowspent.util.CospendClientUtil.LoginStatus
+import net.helcel.cowspent.util.LocalNetworkPermissionHelper
 import net.helcel.cowspent.util.SecureStorage
 import java.net.URLDecoder
 import java.util.Locale
@@ -72,6 +73,7 @@ class AccountActivity : AppCompatActivity() {
     private lateinit var preferences: SharedPreferences
     private var useWebLogin = true
     private var showLoginDialog by mutableStateOf(false)
+    private val localNetworkPermissionHelper = LocalNetworkPermissionHelper(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -101,7 +103,9 @@ class AccountActivity : AppCompatActivity() {
                     AccountScreen(
                         viewModel = viewModel,
                         onBack = { finish() },
-                        onConnect = { login() },
+                        onConnect = {
+                            withLocalNetworkPermission(CospendClientUtil.formatURL(viewModel.serverUrl)) { login() }
+                        },
                         onSsoClick = { isChecked ->
                             if (isChecked) {
                                 showLoginDialog = true
@@ -194,6 +198,13 @@ class AccountActivity : AppCompatActivity() {
             .cowspentServerSyncHelper.runAccountProjectsSync()
     }
 
+    private fun withLocalNetworkPermission(serverUrl: String, action: () -> Unit) {
+        localNetworkPermissionHelper.runWithAccess(
+            listOf(serverUrl),
+            action = action
+        )
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -213,12 +224,14 @@ class AccountActivity : AppCompatActivity() {
                     viewModel.serverUrl = ssoAccount.url
                     viewModel.username = ssoAccount.userId
 
-                    startInitialAccountSync()
+                    withLocalNetworkPermission(ssoAccount.url) {
+                        startInitialAccountSync()
 
-                    val resultData = Intent()
-                    resultData.putExtra(MainConstants.CREDENTIALS_CHANGED, CREDENTIALS_CHANGED)
-                    setResult(RESULT_OK, resultData)
-                    finish()
+                        val resultData = Intent()
+                        resultData.putExtra(MainConstants.CREDENTIALS_CHANGED, CREDENTIALS_CHANGED)
+                        setResult(RESULT_OK, resultData)
+                        finish()
+                    }
                 }
             }
         } catch (e: Exception) {
