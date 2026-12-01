@@ -80,7 +80,7 @@ Note:
 ## ⚙️ Permissions
 
 - `CAMERA`: recommended for scanning barcodes from camera
-- `INTERNET` and `ACCESS_NETWORK_STATE`: necessary for synchronization with Cospend/IHateMoney servers
+- `INTERNET`, `ACCESS_LOCAL_NETWORK` and `ACCESS_NETWORK_STATE`: necessary for synchronization with Cospend/IHateMoney servers (including if localy hosted)
 - `GET_ACCOUNTS` necessary to log in with the Nextcloud account for Cospend
 
 ## 📝 Contribute
