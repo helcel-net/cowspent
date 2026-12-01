@@ -79,10 +79,10 @@ fun EditBillScreen(
     val whatFirst = remember(context) {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         preferences.getBoolean(context.getString(R.string.pref_key_extra_features), false) &&
-            preferences.getString(
-                context.getString(R.string.pref_key_bill_field_order),
-                context.getString(R.string.pref_value_bill_amount_first)
-            ) == context.getString(R.string.pref_value_bill_what_first)
+                preferences.getString(
+                    context.getString(R.string.pref_key_bill_field_order),
+                    context.getString(R.string.pref_value_bill_amount_first)
+                ) == context.getString(R.string.pref_value_bill_what_first)
     }
     var amountFocused by remember { mutableStateOf(false) }
     var amountSelection by remember { mutableStateOf(TextRange(viewModel.amount.length)) }
@@ -309,18 +309,18 @@ private fun keyboardColors(): KeyboardColors {
         val (tray, edge) = when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> if (dark) {
                 colorResource(android.R.color.system_surface_container_dark) to
-                    colorResource(android.R.color.system_surface_container_high_dark)
+                        colorResource(android.R.color.system_surface_container_high_dark)
             } else {
                 colorResource(android.R.color.system_surface_container_light) to
-                    colorResource(android.R.color.system_surface_container_high_light)
+                        colorResource(android.R.color.system_surface_container_high_light)
             }
 
             else -> if (dark) {
                 colorResource(android.R.color.system_neutral1_900) to
-                    colorResource(android.R.color.system_neutral1_800)
+                        colorResource(android.R.color.system_neutral1_800)
             } else {
                 colorResource(android.R.color.system_neutral1_50) to
-                    colorResource(android.R.color.system_neutral1_100)
+                        colorResource(android.R.color.system_neutral1_100)
             }
         }
         if (dark) KeyboardColors(
@@ -402,88 +402,88 @@ fun BillBasicInfoSection(
         stringResource(R.string.currency_dialog_title, viewModel.mainCurrencyName)
 
     val amountField: @Composable () -> Unit = {
-    OutlinedTextField(
-        value = TextFieldValue(
-            text = viewModel.amount,
-            selection = TextRange(
-                amountSelection.start.coerceIn(0, viewModel.amount.length),
-                amountSelection.end.coerceIn(0, viewModel.amount.length)
-            )
-        ),
-        onValueChange = { nv ->
-            val filteredValue = nv.text.filter { it in "0123456789.,+-*/()" }
-            onAmountSelectionChange(
-                if (filteredValue == nv.text) nv.selection else TextRange(filteredValue.length)
-            )
-            if (filteredValue != viewModel.amount) {
-                viewModel.amount = filteredValue
-                viewModel.updateSplits()
-            }
-        },
-        enabled = canEdit,
-        placeholder = { Text("0") },
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(amountFocusRequester)
-            .onFocusChanged { onAmountFocusChange(it.isFocused) },
-        leadingIcon = {
-            val currencyToShow = viewModel.selectedCurrencyName.ifEmpty {
-                viewModel.mainCurrencyName.ifEmpty { "$" }
-            }
-            TextIconDisplay(
-                textIcon = TextIcon.Symbol(currencyToShow),
-                tint = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
-            )
-        },
-        trailingIcon = {
-            IconButton(
-                enabled = canEdit,
-                onClick = {
-                    val mainLabel = viewModel.mainCurrencyName.ifEmpty { "$" }
-                    val options = listOf("$mainLabel | Base") + viewModel.currencies.map {
-                        "${it.name} | 1 $mainLabel = ${it.exchangeRate} ${it.name}"
-                    }
-                    viewModel.showDialog(
-                        title = currencyDialogTitle,
-                        items = options,
-                        onItemSelected = { index ->
-                            if (index == 0) {
-                                viewModel.resetCurrency()
-                            } else {
-                                viewModel.convertCurrency(viewModel.currencies[index - 1])
-                            }
-                        }
-                    )
+        OutlinedTextField(
+            value = TextFieldValue(
+                text = viewModel.amount,
+                selection = TextRange(
+                    amountSelection.start.coerceIn(0, viewModel.amount.length),
+                    amountSelection.end.coerceIn(0, viewModel.amount.length)
+                )
+            ),
+            onValueChange = { nv ->
+                val filteredValue = nv.text.filter { it in "0123456789.,+-*/()" }
+                onAmountSelectionChange(
+                    if (filteredValue == nv.text) nv.selection else TextRange(filteredValue.length)
+                )
+                if (filteredValue != viewModel.amount) {
+                    viewModel.amount = filteredValue
+                    viewModel.updateSplits()
                 }
-            ) {
-                Icon(Icons.Default.SwapHoriz, contentDescription = "Change Currency")
-            }
-        },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Decimal,
-            imeAction = if (whatFirst) ImeAction.Done else ImeAction.Next
-        ),
-        keyboardActions = KeyboardActions(
-            onNext = { focusManager.moveFocus(FocusDirection.Next) },
-            onDone = { focusManager.clearFocus() }
+            },
+            enabled = canEdit,
+            placeholder = { Text("0") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(amountFocusRequester)
+                .onFocusChanged { onAmountFocusChange(it.isFocused) },
+            leadingIcon = {
+                val currencyToShow = viewModel.selectedCurrencyName.ifEmpty {
+                    viewModel.mainCurrencyName.ifEmpty { "$" }
+                }
+                TextIconDisplay(
+                    textIcon = TextIcon.Symbol(currencyToShow),
+                    tint = MaterialTheme.colors.onSurface.copy(alpha = 0.6f)
+                )
+            },
+            trailingIcon = {
+                IconButton(
+                    enabled = canEdit,
+                    onClick = {
+                        val mainLabel = viewModel.mainCurrencyName.ifEmpty { "$" }
+                        val options = listOf("$mainLabel | Base") + viewModel.currencies.map {
+                            "${it.name} | 1 $mainLabel = ${it.exchangeRate} ${it.name}"
+                        }
+                        viewModel.showDialog(
+                            title = currencyDialogTitle,
+                            items = options,
+                            onItemSelected = { index ->
+                                if (index == 0) {
+                                    viewModel.resetCurrency()
+                                } else {
+                                    viewModel.convertCurrency(viewModel.currencies[index - 1])
+                                }
+                            }
+                        )
+                    }
+                ) {
+                    Icon(Icons.Default.SwapHoriz, contentDescription = "Change Currency")
+                }
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
+                imeAction = if (whatFirst) ImeAction.Done else ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Next) },
+                onDone = { focusManager.clearFocus() }
+            )
         )
-    )
     }
 
     val whatField: @Composable () -> Unit = {
-    OutlinedTextField(
-        value = viewModel.what,
-        onValueChange = { viewModel.updateWhat(it) },
-        enabled = canEdit,
-        placeholder = { Text(stringResource(R.string.label_what)) },
-        modifier = Modifier.fillMaxWidth().focusRequester(whatFocusRequester),
-        leadingIcon = { Icon(Icons.Default.Title, contentDescription = null) },
-        keyboardOptions = KeyboardOptions(imeAction = if (whatFirst) ImeAction.Next else ImeAction.Done),
-        keyboardActions = KeyboardActions(
-            onNext = { focusManager.moveFocus(FocusDirection.Next) },
-            onDone = { focusManager.clearFocus() }
+        OutlinedTextField(
+            value = viewModel.what,
+            onValueChange = { viewModel.updateWhat(it) },
+            enabled = canEdit,
+            placeholder = { Text(stringResource(R.string.label_what)) },
+            modifier = Modifier.fillMaxWidth().focusRequester(whatFocusRequester),
+            leadingIcon = { Icon(Icons.Default.Title, contentDescription = null) },
+            keyboardOptions = KeyboardOptions(imeAction = if (whatFirst) ImeAction.Next else ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Next) },
+                onDone = { focusManager.clearFocus() }
+            )
         )
-    )
     }
 
     if (whatFirst) {
@@ -619,14 +619,13 @@ fun OwerSelectionSection(
         )
         Spacer(Modifier.weight(1f))
 
-        if (viewModel.splitMode != SplitMode.EVEN) {
+        if (viewModel.splitMode != SplitMode.EVEN && viewModel.splitMode != SplitMode.FRACTION) {
             val diff = viewModel.getDiffSplit()
             if (abs(diff) > 0.01) {
-                val unit = if (viewModel.splitMode == SplitMode.PERCENT) "%" else ""
                 val diffText =
-                    if (diff > 0) "Missing: ${SupportUtil.normalNumberFormat.format(diff)}$unit" else "Excess: ${
+                    if (diff > 0) "Missing: ${SupportUtil.normalNumberFormat.format(diff)}" else "Excess: ${
                         SupportUtil.normalNumberFormat.format(-diff)
-                    }$unit"
+                    }"
                 Text(
                     diffText,
                     color = MaterialTheme.colors.error,
@@ -636,7 +635,7 @@ fun OwerSelectionSection(
             }
         }
 
-        val splitOptions = listOf(SplitMode.EVEN, SplitMode.CUSTOM, SplitMode.PERCENT)
+        val splitOptions = listOf(SplitMode.EVEN, SplitMode.CUSTOM, SplitMode.FRACTION)
         Row(
             modifier = Modifier
                 .padding(start = 8.dp)
@@ -658,7 +657,7 @@ fun OwerSelectionSection(
                         text = when (mode) {
                             SplitMode.EVEN -> "="
                             SplitMode.CUSTOM -> "#"
-                            SplitMode.PERCENT -> "%"
+                            SplitMode.FRACTION -> "÷"
                         },
                         color = if (isSelected) MaterialTheme.colors.onPrimary else MaterialTheme.colors.onSurface,
                         fontSize = 14.sp,
@@ -698,18 +697,23 @@ fun OwerSelectionSection(
             if (isSelected || viewModel.splitMode != SplitMode.EVEN) {
                 val focusManager = LocalFocusManager.current
                 val interactionSource = remember { MutableInteractionSource() }
-                val value = if (viewModel.splitMode == SplitMode.PERCENT) {
-                    viewModel.owersPercentSplit[member.id] ?: ""
+                val value = if (viewModel.splitMode == SplitMode.FRACTION) {
+                    viewModel.owersFractionSplit[member.id] ?: ""
                 } else {
                     viewModel.owersCustomSplit[member.id] ?: ""
                 }
+                val fractionTotal = viewModel.getFractionTotal()
 
                 BasicTextField(
                     value = value,
                     onValueChange = { nv ->
-                        val filteredValue = nv.filter { it in "0123456789,.+-*/" }
-                        if (viewModel.splitMode == SplitMode.PERCENT) {
-                            viewModel.owersPercentSplit[member.id] = filteredValue
+                        val filteredValue = if (viewModel.splitMode == SplitMode.FRACTION) {
+                            nv.filter { it.isDigit() }
+                        } else {
+                            nv.filter { it in "0123456789,.+-*/" }
+                        }
+                        if (viewModel.splitMode == SplitMode.FRACTION) {
+                            viewModel.owersFractionSplit[member.id] = filteredValue
                         } else {
                             viewModel.owersCustomSplit[member.id] = filteredValue
                         }
@@ -717,7 +721,7 @@ fun OwerSelectionSection(
                     },
                     modifier = Modifier
                         .width(80.dp)
-                        .height(46.dp),
+                        .height(40.dp),
                     interactionSource = interactionSource,
                     singleLine = true,
                     enabled = viewModel.splitMode != SplitMode.EVEN && canEdit,
@@ -737,12 +741,16 @@ fun OwerSelectionSection(
                         enabled = viewModel.splitMode != SplitMode.EVEN && canEdit,
                         interactionSource = interactionSource,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        colors = TextFieldDefaults.textFieldColors(
+                        colors = TextFieldDefaults.outlinedTextFieldColors(
                             cursorColor = MaterialTheme.colors.onSurface,
-                            backgroundColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
-                        )
+                            backgroundColor = MaterialTheme.colors.onSurface.copy(alpha = 0.02f),
+                            unfocusedBorderColor = MaterialTheme.colors.onSurface.copy(alpha = 0.2f),
+                            focusedBorderColor = MaterialTheme.colors.primary.copy(alpha = 0.7f),
+                            disabledBorderColor = MaterialTheme.colors.onSurface.copy(alpha = 0.14f)
+                        ),
+                        trailingIcon = if (viewModel.splitMode == SplitMode.FRACTION && isSelected && fractionTotal > 0) {
+                            { Text("/$fractionTotal", color = MaterialTheme.colors.onSurface.copy(alpha = 0.65f)) }
+                        } else null
                     )
                 }
             }
@@ -1011,24 +1019,24 @@ fun EditBillScreenCustomPreview() {
 }
 
 @SuppressLint("ViewModelConstructorInComposable")
-@Preview(showBackground = true, name = "Percent Split (%)")
+@Preview(showBackground = true, name = "Fraction Split")
 @Composable
-fun EditBillScreenPercentPreview() {
+fun EditBillScreenFractionPreview() {
     MaterialTheme {
         EditBillScreen(
             viewModel = EditBillViewModel().apply {
-                what = "Percent Split Pizza"
+                what = "Fraction Split Pizza"
                 amount = "100.00"
                 mainCurrencyName = "EUR"
                 members = listOf(
                     DBMember(1, 0, 0, "Alice", true, 1.0, 0, null, null, null, null, null),
                     DBMember(2, 0, 0, "Bob", true, 1.0, 0, null, null, null, null, null)
                 )
-                splitMode = SplitMode.PERCENT
+                splitMode = SplitMode.FRACTION
                 owersSelection[1] = true
                 owersSelection[2] = true
-                owersPercentSplit[1] = "70"
-                owersPercentSplit[2] = "30"
+                owersFractionSplit[1] = "1"
+                owersFractionSplit[2] = "3"
             },
             categories = emptyList(),
             paymentModes = emptyList(),

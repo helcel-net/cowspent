@@ -18,7 +18,7 @@ import net.helcel.cowspent.util.SupportUtil
 import net.helcel.cowspent.util.evalMath
 
 enum class SplitMode {
-    EVEN, CUSTOM, PERCENT
+    EVEN, CUSTOM, FRACTION
 }
 
 class EditBillViewModel : ViewModel() {
@@ -55,7 +55,7 @@ class EditBillViewModel : ViewModel() {
     var owersSelection = mutableStateMapOf<Long, Boolean>()
     var splitMode by mutableStateOf(SplitMode.EVEN)
     var owersCustomSplit = mutableStateMapOf<Long, String>()
-    var owersPercentSplit = mutableStateMapOf<Long, String>()
+    var owersFractionSplit = mutableStateMapOf<Long, String>()
 
     var dialogState by mutableStateOf<DialogState?>(null)
 
@@ -93,18 +93,16 @@ class EditBillViewModel : ViewModel() {
                     owersCustomSplit.remove(m.id)
                 }
             }
-        } else if (splitMode == SplitMode.PERCENT) {
+        } else if (splitMode == SplitMode.FRACTION) {
             val selectedCount = owersSelection.count { it.value }
             if (selectedCount > 0) {
-                val evenPercent = 100.0 / selectedCount
-                val evenPercentStr = SupportUtil.round2(evenPercent).toString()
                 members.forEach { m ->
                     if (owersSelection[m.id] == true) {
-                        if (owersPercentSplit[m.id].isNullOrEmpty()) {
-                            owersPercentSplit[m.id] = evenPercentStr
+                        if (owersFractionSplit[m.id].isNullOrEmpty()) {
+                            owersFractionSplit[m.id] = "1"
                         }
                     } else {
-                        owersPercentSplit.remove(m.id)
+                        owersFractionSplit.remove(m.id)
                     }
                 }
             }
@@ -117,12 +115,12 @@ class EditBillViewModel : ViewModel() {
             if (selected) {
                 if (splitMode == SplitMode.CUSTOM && owersCustomSplit[id].isNullOrEmpty()) {
                     owersCustomSplit[id] = "0"
-                } else if (splitMode == SplitMode.PERCENT && owersPercentSplit[id].isNullOrEmpty()) {
-                    owersPercentSplit[id] = "0"
+                } else if (splitMode == SplitMode.FRACTION && owersFractionSplit[id].isNullOrEmpty()) {
+                    owersFractionSplit[id] = "1"
                 }
             } else {
                 owersCustomSplit.remove(id)
-                owersPercentSplit.remove(id)
+                owersFractionSplit.remove(id)
             }
         } else {
             updateSplits()
@@ -130,11 +128,8 @@ class EditBillViewModel : ViewModel() {
     }
 
     fun getDiffSplit(): Double {
-        return if (splitMode == SplitMode.PERCENT) {
-            val customTotal = owersPercentSplit.entries
-                .filter { owersSelection[it.key] == true }
-                .sumOf { parseAmountFromUi(it.value) }
-            SupportUtil.round2(100.0 - customTotal)
+        return if (splitMode == SplitMode.FRACTION) {
+            0.0
         } else {
             val customTotal = owersCustomSplit.entries
                 .filter { owersSelection[it.key] == true }
@@ -142,6 +137,10 @@ class EditBillViewModel : ViewModel() {
             SupportUtil.round2(amountAsDouble - customTotal)
         }
     }
+
+    fun getFractionTotal(): Int = owersFractionSplit.entries
+        .filter { owersSelection[it.key] == true }
+        .sumOf { it.value.toIntOrNull()?.coerceAtLeast(0) ?: 0 }
 
     fun getOwersIds(): List<Long> {
         return owersSelection.filter { it.value }.keys.toList()
@@ -258,7 +257,7 @@ class EditBillViewModel : ViewModel() {
 
         owersSelection.clear()
         owersCustomSplit.clear()
-        owersPercentSplit.clear()
+        owersFractionSplit.clear()
 
         if (customSplits != null) {
             splitMode = SplitMode.CUSTOM

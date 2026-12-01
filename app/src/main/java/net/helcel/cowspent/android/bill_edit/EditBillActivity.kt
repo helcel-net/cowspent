@@ -445,13 +445,14 @@ class EditBillActivity : AppCompatActivity() {
                     val uiAmount = viewModel.parseAmountFromUi(it.value)
                     SupportUtil.round2(uiAmount * viewModel.selectedCurrencyRate)
                 }
-            } else { // PERCENT
+            } else { // FRACTION
                 val totalAmount = viewModel.amountAsDouble
-                viewModel.owersPercentSplit.filter { (id, percentStr) ->
-                    viewModel.owersSelection[id] == true && viewModel.parseAmountFromUi(percentStr) > 0
+                val fractionTotal = viewModel.getFractionTotal()
+                viewModel.owersFractionSplit.filter { (id, fraction) ->
+                    viewModel.owersSelection[id] == true && (fraction.toIntOrNull() ?: 0) > 0
                 }.mapValues {
-                    val percent = viewModel.parseAmountFromUi(it.value)
-                    val uiAmount = SupportUtil.round2(totalAmount * percent / 100.0)
+                    val fraction = it.value.toInt()
+                    val uiAmount = SupportUtil.round2(totalAmount * fraction / fractionTotal)
                     SupportUtil.round2(uiAmount * viewModel.selectedCurrencyRate)
                 }
             }
