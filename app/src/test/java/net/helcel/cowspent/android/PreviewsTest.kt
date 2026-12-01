@@ -43,7 +43,7 @@ class PreviewsTest {
     @Test fun testEditBillScreen() = renders { net.helcel.cowspent.android.bill_edit.EditBillScreenPreview() }
     @Test fun testEditBillScreenWeighted() = renders { net.helcel.cowspent.android.bill_edit.EditBillScreenWeightedPreview() }
     @Test fun testEditBillScreenCustom() = renders { net.helcel.cowspent.android.bill_edit.EditBillScreenCustomPreview() }
-    @Test fun testEditBillScreenPercent() = renders { net.helcel.cowspent.android.bill_edit.EditBillScreenPercentPreview() }
+    @Test fun testEditBillScreenFraction() = renders { net.helcel.cowspent.android.bill_edit.EditBillScreenFractionPreview() }
 
     @Test fun testUserAvatar() = renders { net.helcel.cowspent.android.helper.UserAvatarPreview() }
     @Test fun testUserAvatarCustomColor() = renders { net.helcel.cowspent.android.helper.UserAvatarCustomColorPreview() }
