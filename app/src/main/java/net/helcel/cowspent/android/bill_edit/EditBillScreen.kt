@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.preference.PreferenceManager
 import net.helcel.cowspent.R
 import net.helcel.cowspent.android.helper.*
 import net.helcel.cowspent.model.*
@@ -74,19 +75,28 @@ fun EditBillScreen(
     val canEdit = accessLevel == DBProject.ACCESS_LEVEL_UNKNOWN || accessLevel >= DBProject.ACCESS_LEVEL_PARTICIPANT
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
+    val whatFocusRequester = remember { FocusRequester() }
+    val whatFirst = remember(context) {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        preferences.getBoolean(context.getString(R.string.pref_key_extra_features), false) &&
+            preferences.getString(
+                context.getString(R.string.pref_key_bill_field_order),
+                context.getString(R.string.pref_value_bill_amount_first)
+            ) == context.getString(R.string.pref_value_bill_what_first)
+    }
     var amountFocused by remember { mutableStateOf(false) }
     var amountSelection by remember { mutableStateOf(TextRange(viewModel.amount.length)) }
 
     // The activity reads the project off the main thread and only then reports whether this is a
     // new bill, so the flag arrives after the first composition. Keying on it rather than on Unit
     // is what makes the effect run at all.
-    LaunchedEffect(viewModel.isNewBill) {
+    LaunchedEffect(viewModel.isNewBill, whatFirst) {
         if (!viewModel.isNewBill) return@LaunchedEffect
         // The field has to be laid out before it can take focus, which is not yet true on the
         // pass that composed it. Waiting for the next frame makes this hold whether the flag was
         // already set or arrived later.
         withFrameNanos { }
-        focusRequester.requestFocus()
+        (if (whatFirst) whatFocusRequester else focusRequester).requestFocus()
     }
 
     StatefulAlertDialog(
@@ -182,6 +192,8 @@ fun EditBillScreen(
                     onDateClick = onDateClick,
                     onTimeClick = onTimeClick,
                     amountFocusRequester = focusRequester,
+                    whatFocusRequester = whatFocusRequester,
+                    whatFirst = whatFirst,
                     amountSelection = amountSelection,
                     onAmountSelectionChange = { amountSelection = it },
                     onAmountFocusChange = { amountFocused = it }
@@ -370,6 +382,8 @@ fun BillBasicInfoSection(
     onDateClick: () -> Unit,
     onTimeClick: () -> Unit,
     amountFocusRequester: FocusRequester,
+    whatFocusRequester: FocusRequester,
+    whatFirst: Boolean,
     amountSelection: TextRange = TextRange(viewModel.amount.length),
     onAmountSelectionChange: (TextRange) -> Unit = {},
     onAmountFocusChange: (Boolean) -> Unit = {}
@@ -387,6 +401,7 @@ fun BillBasicInfoSection(
     val currencyDialogTitle =
         stringResource(R.string.currency_dialog_title, viewModel.mainCurrencyName)
 
+    val amountField: @Composable () -> Unit = {
     OutlinedTextField(
         value = TextFieldValue(
             text = viewModel.amount,
@@ -444,22 +459,42 @@ fun BillBasicInfoSection(
                 Icon(Icons.Default.SwapHoriz, contentDescription = "Change Currency")
             }
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) })
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Decimal,
+            imeAction = if (whatFirst) ImeAction.Done else ImeAction.Next
+        ),
+        keyboardActions = KeyboardActions(
+            onNext = { focusManager.moveFocus(FocusDirection.Next) },
+            onDone = { focusManager.clearFocus() }
+        )
     )
+    }
 
-    Spacer(modifier = Modifier.height(8.dp))
-
+    val whatField: @Composable () -> Unit = {
     OutlinedTextField(
         value = viewModel.what,
         onValueChange = { viewModel.updateWhat(it) },
         enabled = canEdit,
         placeholder = { Text(stringResource(R.string.label_what)) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().focusRequester(whatFocusRequester),
         leadingIcon = { Icon(Icons.Default.Title, contentDescription = null) },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
+        keyboardOptions = KeyboardOptions(imeAction = if (whatFirst) ImeAction.Next else ImeAction.Done),
+        keyboardActions = KeyboardActions(
+            onNext = { focusManager.moveFocus(FocusDirection.Next) },
+            onDone = { focusManager.clearFocus() }
+        )
     )
+    }
+
+    if (whatFirst) {
+        whatField()
+        Spacer(modifier = Modifier.height(8.dp))
+        amountField()
+    } else {
+        amountField()
+        Spacer(modifier = Modifier.height(8.dp))
+        whatField()
+    }
 
     Spacer(modifier = Modifier.height(8.dp))
 

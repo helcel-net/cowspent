@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +100,9 @@ fun SettingsScreen(
     val keyAutoCategorize = stringResource(R.string.pref_key_auto_categorize)
     val keyFullSyncDelay = stringResource(R.string.pref_key_full_sync_delay)
     val keyLastAccountSync = stringResource(R.string.pref_key_last_account_sync_timestamp)
+    val keyBillFieldOrder = stringResource(R.string.pref_key_bill_field_order)
+    val billAmountFirstValue = stringResource(R.string.pref_value_bill_amount_first)
+    val billWhatFirstValue = stringResource(R.string.pref_value_bill_what_first)
 
     val isNextcloudConfigured = CowspentServerSyncHelper.isNextcloudAccountConfigured(context)
 
@@ -156,6 +160,9 @@ fun SettingsScreen(
     }
     var autoCategorize by remember(keyAutoCategorize) {
         mutableStateOf(sharedPreferences.getBoolean(keyAutoCategorize, false))
+    }
+    var billFieldOrder by remember(keyBillFieldOrder) {
+        mutableStateOf(sharedPreferences.getString(keyBillFieldOrder, billAmountFirstValue) ?: billAmountFirstValue)
     }
     
     val fullSyncDelays = SyncSettings.FULL_SYNC_DELAY_CHOICES_MINUTES
@@ -320,6 +327,20 @@ fun SettingsScreen(
             )
 
             if (extraFeatures) {
+                SettingsListPreference(
+                    title = stringResource(R.string.settings_bill_field_order),
+                    icon = Icons.Default.SwapVert,
+                    value = billFieldOrder,
+                    entries = mapOf(
+                        billAmountFirstValue to stringResource(R.string.settings_bill_amount_first),
+                        billWhatFirstValue to stringResource(R.string.settings_bill_what_first)
+                    ),
+                    onValueChange = { value ->
+                        billFieldOrder = value
+                        sharedPreferences.edit { putString(keyBillFieldOrder, value) }
+                    }
+                )
+
                 SettingsSwitchPreference(
                     title = stringResource(R.string.settings_show_archived),
                     icon = Icons.Default.Archive,

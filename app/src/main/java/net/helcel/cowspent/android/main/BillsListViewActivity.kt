@@ -822,7 +822,9 @@ class BillsListViewActivity :
                         lifecycleScope.launch {
                             syncNewlyDiscoveredProjects(withContext(Dispatchers.IO) { db.projects })
                         }
-                        updateAvatarInDrawer(CowspentServerSyncHelper.isNextcloudAccountConfigured(this))
+                        updateAvatarInDrawer(
+                            CowspentServerSyncHelper.isNextcloudAccountConfigured(this@BillsListViewActivity)
+                        )
                     }
                 }
             )

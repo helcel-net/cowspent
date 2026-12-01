@@ -152,6 +152,9 @@
     <string name="settings_show_archived">Show archived projects</string>
     <string name="settings_extra_features">Extra Features</string>
     <string name="settings_extra_features_summary">Experimental and advanced options.</string>
+    <string name="settings_bill_field_order">Bill field order</string>
+    <string name="settings_bill_amount_first">Amount first</string>
+    <string name="settings_bill_what_first">What first</string>
     <string name="prefill_button">Pre-fill</string>
     <string name="prefill_mode_off">Nothing</string>
     <string name="prefill_mode_latest_project">Last from project</string>
@@ -190,11 +193,14 @@
     <string name="pref_key_offline_mode" translatable="false">offlineMode</string>
     <string name="pref_key_show_archived" translatable="false">showArchived</string>
     <string name="pref_key_extra_features" translatable="false">betaFeatures</string>
+    <string name="pref_key_bill_field_order" translatable="false">billFieldOrder</string>
     <string name="pref_key_stats_include_deactivated" translatable="false">statsIncludeDeactivated</string>
     <string name="pref_key_auto_categorize" translatable="false">autoCategorizeNewBills</string>
     <string name="pref_key_full_sync_delay" translatable="false">fullSyncDelayMinutes</string>
     <string name="pref_key_last_account_sync_timestamp" translatable="false">lastAccountSyncTimestamp</string>
     <string name="pref_key_fill_new_bill_from_last" translatable="false">fillNewBillFromLast</string>
+    <string name="pref_value_bill_amount_first" translatable="false">amount_first</string>
+    <string name="pref_value_bill_what_first" translatable="false">what_first</string>
     <string name="pref_value_night_mode_no" translatable="false">1</string>
     <string name="pref_value_night_mode_yes" translatable="false">2</string>
     <string name="pref_value_night_mode_system" translatable="false">-1</string>
