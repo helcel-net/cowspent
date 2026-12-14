@@ -58,7 +58,7 @@ class DBProject(
     fun getPublicWebUrl(): String {
         val url = serverUrl ?: ""
         return if (url.contains("index.php/apps/cospend")) {
-            "$url/loginproject/$remoteId"
+            "$url/p/$remoteId"
         } else {
             "$url/$remoteId"
         }
